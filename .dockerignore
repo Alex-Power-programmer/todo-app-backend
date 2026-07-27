@@ -1,0 +1,11 @@
+.venv
+
+.idea
+
+.gitignore
+
+__pycache__/
+
+todo-app-front/
+package-lock.json
+

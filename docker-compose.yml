@@ -1,0 +1,68 @@
+
+
+services:
+  db:
+    image: postgres:15
+    container_name: my-db
+    ports:
+      - "15432:5432"
+    environment:
+      POSTGRES_PASSWORD: admin
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    volumes:
+      - todo-pg-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - app-network
+
+  web:
+    build: .
+    container_name: todo-app-backend
+    ports:
+      - "8080:8080"
+    environment:
+      DATABASE_URL: "postgresql+psycopg://postgres:admin@db:5432/postgres"
+      CORS_ORIGINS: "http://localhost:3000"
+      PYTHONPATH: /app
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app
+    restart: unless-stopped
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+    networks:
+      - app-network
+
+  frontend:
+    build:
+      context: ./todo-app-frontend
+      dockerfile: Dockerfile
+    container_name: todo-app-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
+      - REACT_APP_API_URL=http://localhost:8080
+    volumes:
+      - ./todo-app-frontend:/app
+      - /app/node_modules
+    depends_on:
+      - web
+    networks:
+      - app-network
+    command: npm run dev
+
+
+volumes:
+  todo-pg-data:
+
+networks:
+  app-network:
+    driver: bridge

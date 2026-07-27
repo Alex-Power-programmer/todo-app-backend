@@ -1,7 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.models.tast import TaskORM
+from app.models.task import TaskORM
 
 
 class TaskRepository:
